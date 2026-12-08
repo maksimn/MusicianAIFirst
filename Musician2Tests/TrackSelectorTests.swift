@@ -1,12 +1,9 @@
 @testable import Musician2
 import Foundation
 import Testing
-import UDF
 
 @MainActor
-struct TrackSelectorReducerTests {
-
-    private let reducer = TrackSelectorReducer()
+struct TrackSelectorTests {
 
     private let tracks = [
         Track(trackId: 1, name: "First", url: "https://example.com/1.mp3", duration: "1:01",
@@ -18,34 +15,34 @@ struct TrackSelectorReducerTests {
     // MARK: - The initial track
 
     @Test func theInitialTrackIsTheFirstTrackOfTheNewestAlbum() throws {
-        var state = TrackSelectorState()
+        var state = TrackSelector()
 
-        let sideEffect = reducer.reduce(&state, AlbumListAction.albumsLoaded([makeAlbum(), makeAlbum(id: 2)]))
+        let selection = state.initialTrack(from: [makeAlbum(), makeAlbum(id: 2)])
 
         #expect(state.selectedTrack == tracks[0])
         #expect(state.queue == .album(makeAlbum(id: 2)))
 
-        let trackData = try #require(nextTrack(of: sideEffect))
+        let trackData = try #require(selection)
 
         #expect(trackData == TrackData(track: tracks[0], autoPlay: false))
     }
 
     @Test func anEmptyAlbumListSelectsNothing() {
-        var state = TrackSelectorState()
+        var state = TrackSelector()
 
-        let sideEffect = reducer.reduce(&state, AlbumListAction.albumsLoaded([]))
+        let selection = state.initialTrack(from: [])
 
         #expect(state.selectedTrack == nil)
-        #expect(sideEffect == nil)
+        #expect(selection == nil)
     }
 
     @Test func anAlbumWithoutTracksSelectsNothing() {
-        var state = TrackSelectorState()
+        var state = TrackSelector()
 
-        let sideEffect = reducer.reduce(&state, AlbumListAction.albumsLoaded([makeAlbum(tracks: [])]))
+        let selection = state.initialTrack(from: [makeAlbum(tracks: [])])
 
         #expect(state.selectedTrack == nil)
-        #expect(sideEffect == nil)
+        #expect(selection == nil)
     }
 
     // MARK: - The next track
@@ -53,11 +50,11 @@ struct TrackSelectorReducerTests {
     @Test func theNextTrackFollowsTheSelectedOneAndPlaysAutomatically() throws {
         var state = makeSelectedState(track: tracks[0])
 
-        let sideEffect = reducer.reduce(&state, AudioPlayerAction.playbackFinished)
+        let selection = state.nextTrack()
 
         #expect(state.selectedTrack == tracks[1])
 
-        let trackData = try #require(nextTrack(of: sideEffect))
+        let trackData = try #require(selection)
 
         #expect(trackData == TrackData(track: tracks[1], autoPlay: true))
     }
@@ -65,28 +62,28 @@ struct TrackSelectorReducerTests {
     @Test func theTrackAfterTheLastOneIsTheFirstTrackOfTheAlbum() {
         var state = makeSelectedState(track: tracks[1])
 
-        _ = reducer.reduce(&state, AudioPlayerAction.playbackFinished)
+        _ = state.nextTrack()
 
         #expect(state.selectedTrack == tracks[0])
     }
 
     @Test func theFinishedPlaybackWithoutASelectedTrackIsIgnored() {
-        var state = TrackSelectorState()
+        var state = TrackSelector()
 
-        let sideEffect = reducer.reduce(&state, AudioPlayerAction.playbackFinished)
+        let selection = state.nextTrack()
 
-        #expect(sideEffect == nil)
+        #expect(selection == nil)
     }
 
     @Test func aSelectedTrackThatIsNotFoundInItsAlbumIsIgnored() {
-        var state = TrackSelectorState(
+        var state = TrackSelector(
             queue: .album(makeAlbum(tracks: [tracks[0]])),
             selectedTrack: tracks[1]
         )
 
-        let sideEffect = reducer.reduce(&state, AudioPlayerAction.playbackFinished)
+        let selection = state.nextTrack()
 
-        #expect(sideEffect == nil)
+        #expect(selection == nil)
     }
 
     // MARK: - The track picked by the user
@@ -94,11 +91,11 @@ struct TrackSelectorReducerTests {
     @Test func theTrackPickedByTheUserIsSelectedAndPlaysAutomatically() throws {
         var state = makeSelectedState(track: tracks[0])
 
-        let sideEffect = reducer.reduce(&state, AlbumTracklistAction.trackTapped(tracks[1], makeAlbum()))
+        let selection = state.pick(tracks[1], from: .album(makeAlbum()))
 
         #expect(state.selectedTrack == tracks[1])
 
-        let trackData = try #require(nextTrack(of: sideEffect))
+        let trackData = try #require(selection)
 
         #expect(trackData == TrackData(track: tracks[1], autoPlay: true))
     }
@@ -106,24 +103,16 @@ struct TrackSelectorReducerTests {
     @Test func theSameTrackOfAnotherAlbumIsSelectedAgain() {
         var state = makeSelectedState(track: tracks[0])
 
-        let sideEffect = reducer.reduce(&state, AlbumTracklistAction.trackTapped(tracks[0], makeAlbum(id: 2)))
+        let selection = state.pick(tracks[0], from: .album(makeAlbum(id: 2)))
 
         #expect(state.queue == .album(makeAlbum(id: 2)))
-        #expect(sideEffect != nil)
+        #expect(selection != nil)
     }
 
     // MARK: - Helpers
 
-    private func nextTrack(of sideEffect: SideEffect) -> TrackData? {
-        guard case .nextTrack(let trackData)? = dispatchedActions(of: sideEffect).first as? TrackSelectorAction else {
-            return nil
-        }
-
-        return trackData
-    }
-
-    private func makeSelectedState(track: Track) -> TrackSelectorState {
-        TrackSelectorState(queue: .album(makeAlbum()), selectedTrack: track)
+    private func makeSelectedState(track: Track) -> TrackSelector {
+        TrackSelector(queue: .album(makeAlbum()), selectedTrack: track)
     }
 
     private func makeAlbum(id: Int = 1, tracks: [Track]? = nil) -> Album {

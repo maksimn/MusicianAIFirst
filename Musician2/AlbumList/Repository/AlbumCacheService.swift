@@ -47,9 +47,7 @@ enum AlbumCacheError: Error {
 
 /// Stores the albums in a SwiftData database.
 ///
-/// Every call works on its own short-lived `ModelContext` over a shared `ModelContainer`, so the
-/// service can be used from the effect queue without being bound to an actor and without keeping
-/// managed objects alive between calls — the app outside this file only ever sees `Album` values.
+/// Each operation uses a short-lived context and returns plain album or track values.
 final class SwiftDataAlbumCacheService: AlbumCacheService {
 
     /// Opening the database is the only failure the service cannot recover from, and it must not take

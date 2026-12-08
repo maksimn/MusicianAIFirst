@@ -9,28 +9,24 @@ import SwiftUI
 
 struct AlbumListView<Details: View>: View {
 
-    let store: ObservableStore<AlbumListState>
+    let viewModel: MusicLibraryViewModel
 
-    @ViewBuilder let details: () -> Details
+    @ViewBuilder let details: (Album) -> Details
 
     @State private var path: [Album] = []
-
-    private var state: AlbumListState {
-        store.state
-    }
 
     var body: some View {
         NavigationStack(path: $path) {
             Group {
-                if state.isLoading {
+                if viewModel.isLoading {
                     ProgressView("Loading albums…")
-                } else if let error = state.error, state.albums.isEmpty {
+                } else if let error = viewModel.error, viewModel.albums.isEmpty {
                     ContentUnavailableView(
                         "Failed to load albums",
                         systemImage: "exclamationmark.triangle",
                         description: Text(error.localizedDescription)
                     )
-                } else if state.albums.isEmpty {
+                } else if viewModel.albums.isEmpty {
                     ContentUnavailableView(
                         "No albums",
                         systemImage: "music.note.list",
@@ -41,20 +37,19 @@ struct AlbumListView<Details: View>: View {
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
-            .navigationDestination(for: Album.self) { _ in
-                details()
+            .navigationDestination(for: Album.self) { album in
+                details(album)
             }
-            .onAppear {
-                store.dispatch(AlbumListAction.loadAlbums)
-            }
+        }
+        .task {
+            await viewModel.loadAlbums()
         }
     }
 
     @ViewBuilder
     private var listContent: some View {
-        List(state.albums) { album in
+        List(viewModel.albums) { album in
             Button {
-                store.dispatch(AlbumListAction.albumTapped(album))
                 path.append(album)
             } label: {
                 AlbumRowView(album: album)

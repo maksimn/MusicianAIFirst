@@ -9,20 +9,18 @@ import SwiftUI
 
 struct AlbumDetailsView: View {
 
-    let store: ObservableStore<AlbumTracklistState>
+    let album: Album
+    let library: MusicLibraryViewModel
+    let player: AudioPlayerViewModel
 
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        Group {
-            if let album = store.state.album {
-                content(of: album)
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(store.state.album?.color ?? .clear)
-        .navigationBarBackButtonHidden(true)
-        .toolbar(.hidden, for: .navigationBar)
+        content(of: library.albums.first { $0.id == album.id } ?? album)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(album.color)
+            .navigationBarBackButtonHidden(true)
+            .toolbar(.hidden, for: .navigationBar)
     }
 
     @ViewBuilder
@@ -32,7 +30,7 @@ struct AlbumDetailsView: View {
                 dismiss()
             }
 
-            AlbumTracklistView(store: store)
+            AlbumTracklistView(album: album, library: library, player: player)
         }
     }
 }

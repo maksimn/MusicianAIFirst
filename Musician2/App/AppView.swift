@@ -6,35 +6,31 @@
 //
 
 import SwiftUI
-import UDF
 
 struct AppView: View {
 
-    @State var store: Store<AppState>
+    let models: AppBuilder
 
     var body: some View {
         VStack(spacing: 2) {
             ViewPager(selectedIndex: 1) {
                 ViewPagerPage("КНИГИ") {
-                    BooksView(viewModel: BooksViewModelImpl(
-                        repository: RemoteBooksRepository(
-                            dataLoader: URLSessionNetworkDataLoader(),
-                            fileCache: BooksFileCache()
-                        )
-                    ))
+                    BooksView(viewModel: models.books)
                 }
 
                 ViewPagerPage("АЛЬБОМЫ") {
-                    AlbumListFeature(store: store)
+                    AlbumListView(viewModel: models.library) { album in
+                        AlbumDetailsView(album: album, library: models.library, player: models.player)
+                    }
                 }
 
                 ViewPagerPage("ИЗБРАННОЕ") {
-                    FavoritesView(store: ObservableStore(store.scope(\.favorites)))
+                    FavoritesView(library: models.library, player: models.player)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-            AudioPlayerFeature(store: store.scope(\.audioPlayer))
+            AudioPlayerView(viewModel: models.player)
         }
     }
 }

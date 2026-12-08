@@ -61,6 +61,7 @@ final class AVAudioPlayerAPI: NSObject, AudioPlayerAPI {
 extension AVAudioPlayerAPI: AVAudioPlayerDelegate {
 
     func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+        guard player === audioPlayer else { return }
         delegate?.didFinishPlaying()
     }
 }

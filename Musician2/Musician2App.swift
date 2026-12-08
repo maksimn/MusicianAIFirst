@@ -7,15 +7,14 @@
 
 import SwiftUI
 
-private let builder = AppBuilder()
-private let store = builder.build()
-
 @main
 struct Musician2App: App {
 
+    private let models = AppBuilder()
+
     var body: some Scene {
         WindowGroup {
-            AppView(store: store)
+            AppView(models: models)
         }
     }
 }
