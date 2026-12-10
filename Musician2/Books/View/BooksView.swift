@@ -19,7 +19,7 @@ struct BooksView: View {
 
     var body: some View {
         Group {
-            switch viewModel.state {
+            switch viewModel.state.phase {
             case .loading:
                 ProgressView("Загрузка списка книг...")
             case .failed(let error):

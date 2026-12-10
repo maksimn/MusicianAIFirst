@@ -5,7 +5,6 @@ import Observation
 final class AudioPlayerViewModel: AudioPlayerDelegate {
     private(set) var state = AudioPlayerState()
 
-    private var selector = TrackSelector()
     private var api: AudioPlayerAPI
     private let timer: TimerAPI
     private let dataLoader: NetworkDataLoader
@@ -19,13 +18,13 @@ final class AudioPlayerViewModel: AudioPlayerDelegate {
     }
 
     func prepareInitialTrack(from albums: [Album]) {
-        if let selection = selector.initialTrack(from: albums) {
+        if let selection = state.selector.initialTrack(from: albums) {
             load(selection)
         }
     }
 
     func pick(_ track: Track, from queue: TrackQueue) {
-        if let selection = selector.pick(track, from: queue) {
+        if let selection = state.selector.pick(track, from: queue) {
             load(selection)
         } else if state.condition == .paused || state.condition == .loaded {
             togglePlayback()
@@ -33,7 +32,7 @@ final class AudioPlayerViewModel: AudioPlayerDelegate {
     }
 
     func didFinishPlaying() {
-        guard state.condition == .playing, let next = selector.nextTrack() else { return }
+        guard state.condition == .playing, let next = state.selector.nextTrack() else { return }
         load(next)
     }
 
@@ -44,7 +43,6 @@ final class AudioPlayerViewModel: AudioPlayerDelegate {
             api.pause()
         }
         state.resetPlayback()
-        state.track = selection.track
         guard let url = URL(string: selection.track.url) else {
             state.condition = .error(WithError(AudioPlayerError.invalidUrlFor(selection.track)))
             return

@@ -1,13 +1,17 @@
 import Foundation
 import Observation
 
+struct MusicLibraryState {
+    var albums: [Album] = []
+    var favoriteTracks: [Track] = []
+    var isLoading = false
+    var error: Error?
+}
+
 /// Owns the album and favorite lists so a change to a track is visible on both screens.
 @Observable
 final class MusicLibraryViewModel {
-    private(set) var albums: [Album] = []
-    private(set) var favoriteTracks: [Track] = []
-    private(set) var isLoading = false
-    private(set) var error: Error?
+    private(set) var state = MusicLibraryState()
 
     private let dataLoader: NetworkDataLoader
     private let cache: AlbumCacheService
@@ -23,10 +27,10 @@ final class MusicLibraryViewModel {
     }
 
     func loadAlbums() async {
-        guard albums.isEmpty, !isLoading else { return }
-        isLoading = true
-        defer { isLoading = false }
-        error = nil
+        guard state.albums.isEmpty, !state.isLoading else { return }
+        state.isLoading = true
+        defer { state.isLoading = false }
+        state.error = nil
 
         let loaded: [Album]
         do {
@@ -36,18 +40,18 @@ final class MusicLibraryViewModel {
             try cache.saveAlbums(feed)
             loaded = (try? cache.loadAlbums()) ?? feed
         } catch {
-            self.error = error
+            state.error = error
             loaded = (try? cache.loadAlbums()) ?? []
         }
 
-        albums = loaded.sorted { $0.albumYear > $1.albumYear }
+        state.albums = loaded.sorted { $0.albumYear > $1.albumYear }
         loadFavorites()
-        onAlbumsLoaded(albums)
+        onAlbumsLoaded(state.albums)
     }
 
     func loadFavorites() {
         do {
-            favoriteTracks = try cache.loadFavoriteTracks()
+            state.favoriteTracks = try cache.loadFavoriteTracks()
         } catch {
             logger.errorWithContext(error)
         }
@@ -56,10 +60,10 @@ final class MusicLibraryViewModel {
     func setFavorite(_ isFavorite: Bool, for track: Track) {
         var changed = track
         changed.isFavorite = isFavorite
-        albums = albums.map { $0.replacing(changed) }
-        favoriteTracks.removeAll { $0.id == changed.id }
+        state.albums = state.albums.map { $0.replacing(changed) }
+        state.favoriteTracks.removeAll { $0.id == changed.id }
         if isFavorite {
-            favoriteTracks.insert(changed, at: 0)
+            state.favoriteTracks.insert(changed, at: 0)
         }
 
         do {

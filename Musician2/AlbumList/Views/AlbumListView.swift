@@ -18,15 +18,15 @@ struct AlbumListView<Details: View>: View {
     var body: some View {
         NavigationStack(path: $path) {
             Group {
-                if viewModel.isLoading {
+                if viewModel.state.isLoading {
                     ProgressView("Loading albums…")
-                } else if let error = viewModel.error, viewModel.albums.isEmpty {
+                } else if let error = viewModel.state.error, viewModel.state.albums.isEmpty {
                     ContentUnavailableView(
                         "Failed to load albums",
                         systemImage: "exclamationmark.triangle",
                         description: Text(error.localizedDescription)
                     )
-                } else if viewModel.albums.isEmpty {
+                } else if viewModel.state.albums.isEmpty {
                     ContentUnavailableView(
                         "No albums",
                         systemImage: "music.note.list",
@@ -48,7 +48,7 @@ struct AlbumListView<Details: View>: View {
 
     @ViewBuilder
     private var listContent: some View {
-        List(viewModel.albums) { album in
+        List(viewModel.state.albums) { album in
             Button {
                 path.append(album)
             } label: {

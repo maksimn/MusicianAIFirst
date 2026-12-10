@@ -16,7 +16,7 @@ struct AlbumDetailsView: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        content(of: library.albums.first { $0.id == album.id } ?? album)
+        content(of: library.state.albums.first { $0.id == album.id } ?? album)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(album.color)
             .navigationBarBackButtonHidden(true)

@@ -15,17 +15,21 @@ protocol BooksViewModel: AnyObject {
 }
 
 /// The state of the books list as the view renders it.
-enum BooksViewModelState {
-    case loading
-    case loaded([Book])
-    case failed(Error)
+struct BooksViewModelState {
+    enum Phase {
+        case loading
+        case loaded([Book])
+        case failed(Error)
+    }
+
+    var phase: Phase = .loading
 }
 
 /// The default implementation of the books view model.
 @Observable
 final class BooksViewModelImpl: BooksViewModel {
 
-    private(set) var state: BooksViewModelState = .loading
+    private(set) var state = BooksViewModelState()
 
     private let repository: BooksRepository
 
@@ -35,12 +39,12 @@ final class BooksViewModelImpl: BooksViewModel {
 
     /// Loads the books list, updating the state with the progress, the result or the failure.
     func loadBooks() async {
-        state = .loading
+        state.phase = .loading
 
         do {
-            state = try await .loaded(repository.loadBooks())
+            state.phase = try await .loaded(repository.loadBooks())
         } catch {
-            state = .failed(error)
+            state.phase = .failed(error)
         }
     }
 }

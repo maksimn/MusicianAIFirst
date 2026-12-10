@@ -23,10 +23,10 @@ struct MusicLibraryViewModelTests {
 
         await model.loadAlbums()
         #expect(initialAlbums == [album])
-        #expect(model.favoriteTracks == [track])
+        #expect(model.state.favoriteTracks == [track])
         model.setFavorite(false, for: track)
-        #expect(model.favoriteTracks.isEmpty)
-        #expect(model.albums.first?.tracks.first?.isFavorite == false)
+        #expect(model.state.favoriteTracks.isEmpty)
+        #expect(model.state.albums.first?.tracks.first?.isFavorite == false)
         #expect(try cache.loadFavoriteTracks().isEmpty)
     }
 }

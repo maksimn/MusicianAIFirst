@@ -23,7 +23,7 @@ struct FavoritesView: View {
         ZStack {
             Color(.black)
 
-            if library.favoriteTracks.isEmpty {
+            if library.state.favoriteTracks.isEmpty {
                 Text("Нет избранных треков")
                     .foregroundColor(.white)
             } else {
@@ -41,11 +41,11 @@ struct FavoritesView: View {
     /// over a track means one thing only here — the track leaves the favorites.
     private var tracklist: some View {
         TracklistView(
-            tracks: library.favoriteTracks,
+            tracks: library.state.favoriteTracks,
             currentTrack: player.state.track,
             textColor: .white
         ) { track in
-            player.pick(track, from: .favorites(library.favoriteTracks))
+            player.pick(track, from: .favorites(library.state.favoriteTracks))
         } onToggleIsFavorite: { track in
             library.setFavorite(false, for: track)
         }
