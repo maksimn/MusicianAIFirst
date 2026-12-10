@@ -18,7 +18,9 @@ enum AudioPlayerError: Error {
 /// The state of the audio player: the track being played and everything the player view shows.
 struct AudioPlayerState {
 
-    var track: Track?
+    var selector = TrackSelector()
+
+    var track: Track? { selector.selectedTrack }
 
     var condition: AudioPlayerCondition = .initial
 

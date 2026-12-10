@@ -1,7 +1,6 @@
 @testable import Musician2
 import Foundation
 import Testing
-import UDF
 
 final class AudioPlayerAPIMock: AudioPlayerAPI {
 
@@ -10,6 +9,7 @@ final class AudioPlayerAPIMock: AudioPlayerAPI {
     var currentTime: TimeInterval = 0
     var duration: TimeInterval = 100
     var initializeError: Error?
+    var onPlay: (() -> Void)?
 
     private(set) var initializeCallCount = 0
     private(set) var playCallCount = 0
@@ -26,6 +26,7 @@ final class AudioPlayerAPIMock: AudioPlayerAPI {
 
     func play() {
         playCallCount += 1
+        onPlay?()
     }
 
     func pause() {
@@ -70,40 +71,4 @@ final class TimerAPIMock: TimerAPI {
     func fire() {
         block?()
     }
-}
-
-final class ActionDispatcherMock: ActionDispatcher {
-
-    private(set) var dispatchedActions: [Action] = []
-
-    private let continuation: AsyncStream<Action>.Continuation
-
-    private var iterator: AsyncStream<Action>.AsyncIterator
-
-    init() {
-        let (stream, continuation) = AsyncStream<Action>.makeStream()
-
-        self.continuation = continuation
-        self.iterator = stream.makeAsyncIterator()
-    }
-
-    func dispatch(_ action: Action) {
-        dispatchedActions.append(action)
-        continuation.yield(action)
-    }
-
-    /// Waits for the next dispatched action, so the asynchronous side effects are tested deterministically.
-    func nextDispatchedAction() async -> Action? {
-        await iterator.next()
-    }
-}
-
-/// Executes the side effect and returns the actions it has dispatched right away.
-@MainActor
-func dispatchedActions(of sideEffect: SideEffect) -> [Action] {
-    let dispatcher = ActionDispatcherMock()
-
-    sideEffect?.execute(with: dispatcher)
-
-    return dispatcher.dispatchedActions
 }

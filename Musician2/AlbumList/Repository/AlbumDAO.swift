@@ -8,9 +8,7 @@
 import Foundation
 import SwiftData
 
-/// The SwiftData entity behind `Album`. It exists separately from the `Album` value type so that
-/// the rest of the app keeps working with immutable structs and never leaks persistence into the
-/// UDF state, which must stay `Equatable` and free of managed objects.
+/// Persisted album records are converted to value types before they reach the view models.
 @Model
 final class AlbumDAO {
 

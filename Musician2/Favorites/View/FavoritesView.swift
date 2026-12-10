@@ -13,7 +13,8 @@ import SwiftUI
 /// is drawn in the colors of the system: the listed tracks come from albums of different colors.
 struct FavoritesView: View {
 
-    let store: ObservableStore<FavoritesState>
+    let library: MusicLibraryViewModel
+    let player: AudioPlayerViewModel
 
     /// A `ZStack` and not a `Group`, because the modifiers of a group are applied to each of its
     /// branches: the loading would be asked for again every time the empty list gives way to the
@@ -22,7 +23,7 @@ struct FavoritesView: View {
         ZStack {
             Color(.black)
 
-            if store.state.tracks.isEmpty {
+            if library.state.favoriteTracks.isEmpty {
                 Text("Нет избранных треков")
                     .foregroundColor(.white)
             } else {
@@ -31,7 +32,7 @@ struct FavoritesView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear {
-            store.dispatch(FavoritesAction.loadFavoriteTracks)
+            library.loadFavorites()
         }
     }
 
@@ -40,13 +41,13 @@ struct FavoritesView: View {
     /// over a track means one thing only here — the track leaves the favorites.
     private var tracklist: some View {
         TracklistView(
-            tracks: store.state.tracks,
-            currentTrack: store.state.currentTrack,
+            tracks: library.state.favoriteTracks,
+            currentTrack: player.state.track,
             textColor: .white
         ) { track in
-            store.dispatch(FavoritesAction.trackTapped(track, store.state.tracks))
+            player.pick(track, from: .favorites(library.state.favoriteTracks))
         } onToggleIsFavorite: { track in
-            store.dispatch(FavoritesAction.removeFromFavorites(track))
+            library.setFavorite(false, for: track)
         }
         .padding(.top, 10)
     }

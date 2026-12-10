@@ -9,17 +9,17 @@ import SwiftUI
 
 struct AudioPlayerView: View {
 
-    let store: ObservableStore<AudioPlayerState>
+    let viewModel: AudioPlayerViewModel
 
     private var state: AudioPlayerState {
-        store.state
+        viewModel.state
     }
 
     var body: some View {
         HStack(spacing: 0) {
             HStack(spacing: 0) {
                 Button {
-                    store.dispatch(AudioPlayerAction.playPauseTapped)
+                    viewModel.togglePlayback()
                 } label: {
                     if state.condition == .playing {
                         Image("icon-stop")
